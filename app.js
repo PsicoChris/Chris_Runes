@@ -241,7 +241,331 @@ function renderBoard() {
   });
 }
 
-// Generación dinámica de la interpretación para cualquier cantidad de runas
+// Estado de la lectura animada / narración del vidente
+let readingState = {
+  isPlaying: false,
+  isPaused: false,
+  currentIndex: -1,
+  timerId: null,
+  usingSpeech: false,
+  speechSessionId: 0
+};
+
+function stopOracleReading(resetHighlight = true) {
+  readingState.speechSessionId += 1;
+  readingState.isPlaying = false;
+  readingState.isPaused = false;
+  readingState.usingSpeech = false;
+
+  if (readingState.timerId !== null) {
+    clearTimeout(readingState.timerId);
+    readingState.timerId = null;
+  }
+
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  const seerStage = interpretationContainer.querySelector(".oracle-seer-stage");
+  const playBtn = interpretationContainer.querySelector("#oracle-play-btn");
+  const statusEl = interpretationContainer.querySelector("#oracle-reading-status");
+
+  if (seerStage) {
+    seerStage.classList.remove("is-speaking");
+  }
+  if (playBtn) {
+    playBtn.setAttribute("aria-pressed", "false");
+    playBtn.textContent = "▶ Escuchar lectura";
+  }
+  if (resetHighlight) {
+    readingState.currentIndex = -1;
+    interpretationContainer.querySelectorAll(".oracle-rune-card").forEach((card) => {
+      card.classList.remove("is-active");
+      card.removeAttribute("aria-current");
+    });
+    if (statusEl) {
+      statusEl.textContent = "Pulsa «Escuchar lectura» para oír al vidente recorrer tu tirada.";
+    }
+  }
+}
+
+function setActiveReadingCard(index) {
+  const cards = interpretationContainer.querySelectorAll(".oracle-rune-card");
+  cards.forEach((card, idx) => {
+    const isActive = idx === index;
+    card.classList.toggle("is-active", isActive);
+    if (isActive) {
+      card.setAttribute("aria-current", "step");
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    } else {
+      card.removeAttribute("aria-current");
+    }
+  });
+}
+
+function getCeremonialIntro(count) {
+  if (count === 1) {
+    return "«Acércate al fuego… una sola runa basta para iluminar la pregunta que arde en tu pecho.»";
+  }
+  if (count === 3) {
+    return "«Las tres Nornas murmuran entre las brasas. Escucha el eco del pasado, el presente y lo que aguarda.»";
+  }
+  if (count === 5) {
+    return "«Los cuatro vientos y el centro del destino se cruzan sobre la piedra. Atiende a cada señal.»";
+  }
+  return "«Los nueve mundos del Yggdrasil se abren ante ti. Respira hondo mientras revelo cada sendero.»";
+}
+
+function buildVikingSeerSVG() {
+  return `
+    <div class="viking-avatar" aria-hidden="true">
+      <svg viewBox="0 0 180 200" class="viking-svg" focusable="false">
+        <defs>
+          <radialGradient id="seerGlow" cx="50%" cy="40%" r="55%">
+            <stop offset="0%" stop-color="#e5cf9f" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#111310" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="cloakGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#3a332a" />
+            <stop offset="100%" stop-color="#1a1612" />
+          </linearGradient>
+          <linearGradient id="beardGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stop-color="#d7d2c7" />
+            <stop offset="100%" stop-color="#8b8579" />
+          </linearGradient>
+        </defs>
+
+        <!-- Halo cálido de vela -->
+        <circle cx="90" cy="86" r="76" fill="url(#seerGlow)" class="seer-aura" />
+
+        <!-- Torso y capa -->
+        <g class="seer-body">
+          <path d="M22 198 C24 148, 52 132, 90 132 C128 132, 156 148, 158 198 Z" fill="url(#cloakGrad)" stroke="#c5a66b" stroke-opacity="0.45" stroke-width="2" />
+          <!-- Piel de hombro -->
+          <path d="M36 145 Q60 162 90 154 Q120 162 144 145 L138 168 Q90 182 42 168 Z" fill="#2c241e" stroke="#6f5a38" stroke-width="1.5" />
+          <!-- Broche rúnico -->
+          <circle cx="90" cy="154" r="7" fill="#c5a66b" />
+          <circle cx="90" cy="154" r="3" fill="#2c241e" />
+
+          <!-- Cabeza -->
+          <g class="seer-head">
+            <!-- Capucha trasera -->
+            <path d="M44 82 C44 36, 136 36, 136 82 L142 126 C122 138, 58 138, 38 126 Z" fill="#24201b" stroke="#5b4d34" stroke-width="1.5" />
+            <!-- Rostro -->
+            <ellipse cx="90" cy="92" rx="34" ry="40" fill="#c99f7d" />
+            <!-- Sombras de edad -->
+            <path d="M68 74 Q90 68 112 74" fill="none" stroke="#9b7254" stroke-width="2" stroke-linecap="round" />
+            <!-- Cejas espesas -->
+            <path d="M66 80 Q76 75 84 80" fill="none" stroke="#d5cfc2" stroke-width="4" stroke-linecap="round" />
+            <path d="M96 80 Q104 75 114 80" fill="none" stroke="#d5cfc2" stroke-width="4" stroke-linecap="round" />
+            <!-- Ojos con parpadeo -->
+            <g class="seer-eyes">
+              <ellipse cx="76" cy="89" rx="4" ry="3.5" fill="#171411" />
+              <circle cx="77" cy="88" r="1.2" fill="#e5cf9f" />
+              <ellipse cx="104" cy="89" rx="4" ry="3.5" fill="#171411" />
+              <circle cx="105" cy="88" r="1.2" fill="#e5cf9f" />
+            </g>
+            <!-- Nariz -->
+            <path d="M90 86 L86 101 Q90 105 94 101 Z" fill="#b48968" />
+            <!-- Barba y trenza -->
+            <path d="M56 96 C54 128, 66 158, 90 174 C114 158, 126 128, 124 96 C116 108, 106 112, 90 112 C74 112, 64 108, 56 96 Z" fill="url(#beardGrad)" />
+            <path d="M84 152 L90 176 L96 152" fill="none" stroke="#c5a66b" stroke-width="2.5" stroke-linecap="round" />
+            <circle cx="90" cy="166" r="4" fill="#c5a66b" />
+            <!-- Bigote -->
+            <path d="M68 109 Q80 102 90 108 Q100 102 112 109 Q102 116 90 111 Q78 116 68 109 Z" fill="#e0dbd0" />
+            <!-- Boca animada -->
+            <g class="seer-mouth-wrap">
+              <ellipse cx="90" cy="117" rx="9" ry="3.5" fill="#4f231e" class="seer-mouth" />
+              <path d="M83 116 Q90 114.5 97 116" stroke="#ece6da" stroke-width="1.6" fill="none" stroke-linecap="round" class="seer-teeth" />
+            </g>
+            <!-- Aro / corona rúnica -->
+            <path d="M56 66 Q90 54 124 66" fill="none" stroke="#c5a66b" stroke-width="4" stroke-linecap="round" />
+            <text x="90" y="62" text-anchor="middle" fill="#171411" font-size="7" font-weight="bold">ᚠ</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+  `;
+}
+
+function advanceFallbackSequence(sessionId, startIndex) {
+  if (!readingState.isPlaying || readingState.speechSessionId !== sessionId) return;
+
+  if (startIndex >= drawnRunesList.length) {
+    stopOracleReading(false);
+    const statusEl = interpretationContainer.querySelector("#oracle-reading-status");
+    if (statusEl) {
+      statusEl.textContent = "El vidente ha concluido la lectura de tu tirada.";
+    }
+    return;
+  }
+
+  readingState.currentIndex = startIndex;
+  setActiveReadingCard(startIndex);
+
+  const rune = drawnRunesList[startIndex];
+  const label = rune.inverted ? `${rune.name} (Invertida)` : rune.name;
+  const statusEl = interpretationContainer.querySelector("#oracle-reading-status");
+  if (statusEl) {
+    statusEl.textContent = `Leyendo Posición ${startIndex + 1}: ${label}`;
+  }
+
+  readingState.timerId = setTimeout(() => {
+    advanceFallbackSequence(sessionId, startIndex + 1);
+  }, 4200);
+}
+
+function selectSeerVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  if (!voices || voices.length === 0) return null;
+
+  const deepHints = [
+    "jorge", "diego", "enrique", "miguel", "carlos", "pablo",
+    "antonio", "andres", "andrés", "juan", "alvaro", "álvaro",
+    "raul", "raúl", "mateo", "tomas", "tomás", "male", "hombre",
+    "masculin", "elder", "old", "grave", "deep", "baritone", "low"
+  ];
+  const higherHints = [
+    "monica", "mónica", "paulina", "helena", "lucia", "lucía",
+    "sofia", "sofía", "laura", "elena", "paloma", "female", "mujer"
+  ];
+
+  let bestVoice = null;
+  let bestScore = -Infinity;
+
+  for (const voice of voices) {
+    const lang = (voice.lang || "").toLowerCase();
+    const name = (voice.name || "").toLowerCase();
+
+    let score = 0;
+    if (lang === "es-es") score += 40;
+    else if (lang.startsWith("es-")) score += 25;
+    else if (lang.startsWith("es")) score += 15;
+    else score -= 50;
+
+    for (const hint of deepHints) {
+      if (name.includes(hint)) score += 12;
+    }
+    for (const hint of higherHints) {
+      if (name.includes(hint)) score -= 10;
+    }
+    if (voice.localService) score += 2;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = voice;
+    }
+  }
+
+  return bestScore > 0 ? bestVoice : null;
+}
+
+function getSpokenSeerIntro(position, runeName, isInverted) {
+  const orientationClause = isInverted ? " invertida," : "";
+  const templates = [
+    `En la posición ${position}, la runa ${runeName}${orientationClause} nos dice que te depara: `,
+    `Mira la posición ${position}. La runa ${runeName}${orientationClause} susurra entre las brasas que te depara: `,
+    `Al llegar a la posición ${position}, la antigua ${runeName}${orientationClause} te habla así: `
+  ];
+  return templates[(position - 1) % templates.length];
+}
+
+function speakRuneAtIndex(sessionId, index) {
+  if (!readingState.isPlaying || readingState.speechSessionId !== sessionId) return;
+
+  if (index >= drawnRunesList.length) {
+    stopOracleReading(false);
+    const statusEl = interpretationContainer.querySelector("#oracle-reading-status");
+    if (statusEl) {
+      statusEl.textContent = "El vidente ha concluido la lectura de tu tirada.";
+    }
+    return;
+  }
+
+  readingState.currentIndex = index;
+  setActiveReadingCard(index);
+
+  const rune = drawnRunesList[index];
+  const meaningText = rune.inverted ? rune.meaningInv : rune.meaning;
+  const label = rune.inverted ? `${rune.name} (Invertida)` : rune.name;
+
+  const statusEl = interpretationContainer.querySelector("#oracle-reading-status");
+  if (statusEl) {
+    statusEl.textContent = `Narrando Posición ${index + 1}: ${label}`;
+  }
+
+  const intro = getSpokenSeerIntro(index + 1, rune.name, rune.inverted);
+  const utterance = new SpeechSynthesisUtterance(`${intro}${meaningText}`);
+  const preferredVoice = selectSeerVoice();
+  if (preferredVoice) {
+    utterance.voice = preferredVoice;
+    utterance.lang = preferredVoice.lang || "es-ES";
+  } else {
+    utterance.lang = "es-ES";
+  }
+  utterance.rate = 0.84;
+  utterance.pitch = 0.74;
+
+  utterance.onend = () => {
+    if (!readingState.isPlaying || readingState.speechSessionId !== sessionId) return;
+    readingState.timerId = setTimeout(() => {
+      speakRuneAtIndex(sessionId, index + 1);
+    }, 350);
+  };
+
+  utterance.onerror = () => {
+    if (!readingState.isPlaying || readingState.speechSessionId !== sessionId) return;
+    readingState.usingSpeech = false;
+    advanceFallbackSequence(sessionId, index + 1);
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
+
+function toggleOracleReading() {
+  const seerStage = interpretationContainer.querySelector(".oracle-seer-stage");
+  const playBtn = interpretationContainer.querySelector("#oracle-play-btn");
+  const statusEl = interpretationContainer.querySelector("#oracle-reading-status");
+  const voiceToggle = interpretationContainer.querySelector("#oracle-voice-toggle");
+
+  if (!seerStage || !playBtn) return;
+
+  if (readingState.isPlaying) {
+    stopOracleReading(false);
+    if (statusEl) {
+      statusEl.textContent = "Lectura en pausa. Pulsa «Continuar lectura» para reanudar.";
+    }
+    playBtn.textContent = "▶ Continuar lectura";
+    return;
+  }
+
+  const nextIndex =
+    readingState.currentIndex >= 0 && readingState.currentIndex < drawnRunesList.length - 1
+      ? readingState.currentIndex
+      : 0;
+
+  readingState.speechSessionId += 1;
+  const sessionId = readingState.speechSessionId;
+  readingState.isPlaying = true;
+  seerStage.classList.add("is-speaking");
+  playBtn.setAttribute("aria-pressed", "true");
+  playBtn.textContent = "⏸ Pausar lectura";
+
+  const wantsVoice = Boolean(voiceToggle && voiceToggle.checked);
+  const canUseSpeech = wantsVoice && "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+
+  if (canUseSpeech) {
+    readingState.usingSpeech = true;
+    window.speechSynthesis.cancel();
+    speakRuneAtIndex(sessionId, nextIndex);
+  } else {
+    readingState.usingSpeech = false;
+    advanceFallbackSequence(sessionId, nextIndex);
+  }
+}
+
+// Generación dinámica de la interpretación para cualquier cantidad de runas (1, 3, 5, 9)
 interpretButton.addEventListener("click", () => {
   const maxLimit = getMaxLimit();
   if (drawnRunesList.length < maxLimit) {
@@ -249,27 +573,88 @@ interpretButton.addEventListener("click", () => {
     return;
   }
 
-  let htmlParrafos = "";
-  drawnRunesList.forEach((rune, index) => {
-    const text = rune.inverted ? rune.meaningInv : rune.meaning;
-    const name = rune.inverted ? `${rune.name} (Invertida)` : rune.name;
-    htmlParrafos += `<li><strong>Posición ${index + 1} (${name}):</strong> <em>${text}</em></li>`;
-  });
+  stopOracleReading(true);
+
+  const cardsHtml = drawnRunesList
+    .map((rune, index) => {
+      const text = rune.inverted ? rune.meaningInv : rune.meaning;
+      const name = rune.inverted ? `${rune.name} (Invertida)` : rune.name;
+      const orientationBadge = rune.inverted ? "Invertida" : "Derecha";
+      const orientationClass = rune.inverted ? "is-inverted" : "is-upright";
+
+      return `
+        <article class="oracle-rune-card" data-position="${index}">
+          <div class="oracle-card-header">
+            <span class="oracle-pos-badge">Posición ${index + 1}</span>
+            <span class="oracle-orientation ${orientationClass}">${orientationBadge}</span>
+          </div>
+          <div class="oracle-card-glyph-wrap">
+            <span class="oracle-card-glyph ${rune.inverted ? "is-inverted" : ""}" aria-hidden="true">${rune.glyph}</span>
+          </div>
+          <p class="oracle-card-line">
+            <strong>Posición ${index + 1} (${name}):</strong> <em>${text}</em>
+          </p>
+        </article>
+      `;
+    })
+    .join("");
+
+  const speechSupported = "speechSynthesis" in window && "SpeechSynthesisUtterance" in window;
+  const spreadClass = `oracle-spread-${maxLimit}`;
 
   interpretationContainer.innerHTML = `
-    <div class="interpretation-box">
-      <h3 style="color: var(--gold-light); margin-top: 0; font-size: 1.3rem;">📜 Lectura Global del Oráculo (${maxLimit} Runas)</h3>
-      <p>Al entrelazar las energías de tu tirada, el oráculo revela lo siguiente:</p>
-      <ul style="line-height: 1.6; padding-left: 20px;">
-        ${htmlParrafos}
-      </ul>
+    <div class="interpretation-box oracle-reading">
+      <div class="oracle-header">
+        <h3>📜 Lectura Global del Oráculo (${maxLimit} ${maxLimit === 1 ? "Runa" : "Runas"})</h3>
+        <p class="oracle-subtitle"><em>Al entrelazar las energías de tu tirada, el oráculo revela lo siguiente:</em></p>
+      </div>
+
+      <div class="oracle-seer-stage">
+        ${buildVikingSeerSVG()}
+        <div class="oracle-seer-panel">
+          <p class="oracle-ceremonial-intro">${getCeremonialIntro(maxLimit)}</p>
+          <div class="oracle-controls">
+            <button type="button" id="oracle-play-btn" class="button button-primary" aria-pressed="false">
+              ▶ Escuchar lectura
+            </button>
+            ${
+              speechSupported
+                ? `<label class="oracle-voice-label">
+                     <input type="checkbox" id="oracle-voice-toggle" checked />
+                     <span>Voz (es-ES)</span>
+                   </label>`
+                : `<span class="oracle-fallback-note">Modo visual (sin audio del navegador)</span>`
+            }
+          </div>
+          <p id="oracle-reading-status" class="oracle-reading-status" aria-live="polite">
+            Pulsa «Escuchar lectura» para oír al vidente recorrer tu tirada.
+          </p>
+        </div>
+      </div>
+
+      <div class="oracle-cards-grid ${spreadClass}">
+        ${cardsHtml}
+      </div>
     </div>
   `;
+
+  const playBtn = interpretationContainer.querySelector("#oracle-play-btn");
+  if (playBtn) {
+    playBtn.addEventListener("click", toggleOracleReading);
+  }
+
+  interpretationContainer.querySelectorAll(".oracle-rune-card").forEach((card, index) => {
+    card.addEventListener("click", () => {
+      setActiveReadingCard(index);
+      readingState.currentIndex = index;
+    });
+  });
 
   status.textContent = "¡Interpretación generada con éxito!";
 });
 
 function resetBag() {
+  stopOracleReading(true);
   availableRunes = [...RUNES];
   drawnRunesList = [];
   interpretationContainer.innerHTML = "";

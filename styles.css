@@ -302,10 +302,12 @@ h2 { margin: 0; font-size: 1.65rem; font-weight: 400; }
 .interpretation-box {
   margin-top: 30px;
   padding: 24px;
-  background: rgba(27, 30, 25, 0.98);
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(197, 166, 107, 0.14), transparent 62%),
+    linear-gradient(180deg, rgba(24, 21, 17, 0.98), rgba(16, 18, 15, 0.98));
   border: 1px solid var(--gold);
-  border-radius: 12px;
-  box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  border-radius: 14px;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.42), inset 0 0 28px rgba(0, 0, 0, 0.35);
   text-align: left;
 }
 
@@ -314,18 +316,334 @@ h2 { margin: 0; font-size: 1.65rem; font-weight: 400; }
   font-size: 0.95rem;
 }
 
-.interpretation-box li {
-  margin-bottom: 8px;
-  color: var(--muted);
-  font-size: 0.9rem;
+/* --- LECTURA GLOBAL DEL ORÁCULO (VIDENTE VIKINGO + RUNAS) --- */
+.oracle-header {
+  text-align: center;
+  margin-bottom: 22px;
 }
 
-.interpretation-box li strong {
+.oracle-header h3 {
+  margin: 0 0 8px;
+  color: var(--gold-light);
+  font-size: clamp(1.25rem, 2.5vw, 1.55rem);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.oracle-subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.98rem;
+}
+
+.oracle-seer-stage {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 20px;
+  margin-bottom: 24px;
+  background:
+    radial-gradient(circle at 18% 50%, rgba(229, 207, 159, 0.12), transparent 55%),
+    rgba(13, 14, 12, 0.72);
+  border: 1px solid rgba(197, 166, 107, 0.38);
+  border-radius: 12px;
+}
+
+.viking-avatar {
+  flex: 0 0 132px;
+  width: 132px;
+  height: 148px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.viking-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.55));
+}
+
+.seer-body {
+  transform-origin: 90px 190px;
+  animation: seerBreathe 4.8s ease-in-out infinite;
+}
+
+.seer-eyes {
+  transform-origin: 90px 89px;
+  animation: seerBlink 5.6s infinite;
+}
+
+.seer-mouth {
+  transform-origin: 90px 117px;
+  transform: scaleY(0.45);
+  transition: transform 0.18s ease;
+}
+
+.seer-teeth {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.oracle-seer-stage.is-speaking .seer-aura {
+  animation: seerCandleGlow 2.4s ease-in-out infinite;
+}
+
+.oracle-seer-stage.is-speaking .seer-head {
+  transform-origin: 90px 132px;
+  animation: seerNod 2.8s ease-in-out infinite;
+}
+
+.oracle-seer-stage.is-speaking .seer-mouth {
+  animation: seerSpeak 0.62s ease-in-out infinite;
+}
+
+.oracle-seer-stage.is-speaking .seer-teeth {
+  animation: seerTeeth 0.62s ease-in-out infinite;
+}
+
+@keyframes seerBreathe {
+  0%, 100% { transform: scaleY(1) translateY(0); }
+  50% { transform: scaleY(1.018) translateY(-1.5px); }
+}
+
+@keyframes seerBlink {
+  0%, 44%, 48%, 92%, 96%, 100% { transform: scaleY(1); }
+  46%, 94% { transform: scaleY(0.12); }
+}
+
+@keyframes seerCandleGlow {
+  0%, 100% { opacity: 0.72; }
+  50% { opacity: 1; }
+}
+
+@keyframes seerNod {
+  0%, 100% { transform: rotate(0deg) translateY(0); }
+  35% { transform: rotate(-1.2deg) translateY(1px); }
+  70% { transform: rotate(1deg) translateY(-0.5px); }
+}
+
+@keyframes seerSpeak {
+  0% { transform: scaleY(0.42) scaleX(0.95); }
+  18% { transform: scaleY(1.35) scaleX(1.04); }
+  34% { transform: scaleY(0.65) scaleX(0.9); }
+  52% { transform: scaleY(1.55) scaleX(1.06); }
+  70% { transform: scaleY(0.55) scaleX(0.92); }
+  85% { transform: scaleY(1.15) scaleX(1.02); }
+  100% { transform: scaleY(0.42) scaleX(0.95); }
+}
+
+@keyframes seerTeeth {
+  0%, 100% { opacity: 0; }
+  20%, 55%, 85% { opacity: 0.85; }
+  35%, 70% { opacity: 0.2; }
+}
+
+.oracle-seer-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.oracle-ceremonial-intro {
+  margin: 0 0 14px;
+  color: var(--gold-light);
+  font-size: 1.02rem;
+  line-height: 1.5;
+  font-style: italic;
+}
+
+.oracle-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.oracle-voice-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text);
+  font: 0.85rem Arial, sans-serif;
+  cursor: pointer;
+}
+
+.oracle-voice-label input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--gold);
+}
+
+.oracle-fallback-note {
+  color: var(--muted);
+  font: 0.8rem Arial, sans-serif;
+}
+
+.oracle-reading-status {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font: 0.82rem Arial, sans-serif;
+}
+
+/* --- CUADRÍCULAS DINÁMICAS (1, 3, 5, 9 RUNAS) --- */
+.oracle-cards-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.oracle-spread-1 {
+  grid-template-columns: minmax(260px, 460px);
+  justify-content: center;
+}
+
+.oracle-spread-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.oracle-spread-5 {
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+}
+
+.oracle-spread-9 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.oracle-rune-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  background: linear-gradient(160deg, rgba(35, 39, 31, 0.94), rgba(19, 22, 18, 0.96));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.oracle-rune-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(197, 166, 107, 0.72);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+.oracle-rune-card.is-active {
+  border-color: var(--gold-light);
+  box-shadow: 0 0 0 1px rgba(229, 207, 159, 0.5), 0 0 24px rgba(197, 166, 107, 0.26);
+  background: linear-gradient(160deg, rgba(44, 46, 34, 0.98), rgba(22, 26, 20, 0.98));
+}
+
+.oracle-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.oracle-pos-badge {
+  color: var(--gold-light);
+  font: 700 0.72rem Arial, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.oracle-orientation {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font: 700 0.7rem Arial, sans-serif;
+  border: 1px solid transparent;
+}
+
+.oracle-orientation.is-upright {
+  color: #dff0d8;
+  background: rgba(46, 102, 74, 0.35);
+  border-color: rgba(112, 184, 140, 0.45);
+}
+
+.oracle-orientation.is-inverted {
+  color: #f7dfd4;
+  background: rgba(132, 62, 46, 0.35);
+  border-color: rgba(214, 126, 102, 0.45);
+}
+
+.oracle-card-glyph-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 54px;
+  border-radius: 8px;
+  background: rgba(12, 14, 11, 0.55);
+  border: 1px solid rgba(197, 166, 107, 0.18);
+}
+
+.oracle-card-glyph {
+  font-size: 2.3rem;
+  line-height: 1;
+  color: var(--gold-light);
+  text-shadow: 0 0 12px rgba(197, 166, 107, 0.25);
+}
+
+.oracle-card-glyph.is-inverted {
+  display: inline-block;
+  transform: rotate(180deg);
+}
+
+.oracle-card-line {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.oracle-card-line strong {
   color: var(--gold-light);
 }
 
-.interpretation-box li em {
+.oracle-card-line em {
   color: var(--text);
+}
+
+@media (max-width: 820px) {
+  .oracle-spread-3,
+  .oracle-spread-9 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .oracle-seer-stage {
+    flex-direction: column;
+    text-align: center;
+    gap: 14px;
+  }
+
+  .oracle-controls {
+    justify-content: center;
+  }
+
+  .oracle-spread-3,
+  .oracle-spread-5,
+  .oracle-spread-9 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seer-body,
+  .seer-eyes,
+  .seer-aura,
+  .seer-head,
+  .seer-mouth,
+  .seer-teeth {
+    animation: none !important;
+  }
+
+  .oracle-rune-card,
+  .card-inner,
+  .button {
+    transition: none !important;
+  }
 }
 
 /* --- FOOTER --- */
